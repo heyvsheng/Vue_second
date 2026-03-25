@@ -43,9 +43,9 @@ request.interceptors.request.use(function (config) {
 request.interceptors.response.use(
     response => {
         let res = response.data;
-        // 如果是返回的文件
-        if (response.config.responseType === 'blob') {
-            return res
+        // 如果是返回的文件或流式响应，直接返回整个response
+        if (response.config.responseType === 'blob' || response.config.responseType === 'stream') {
+            return response
         }
         // 兼容服务端返回的字符串数据
         // 处理字符串类型的响应，如果是JSON格式则解析，否则直接返回

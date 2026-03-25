@@ -1,4 +1,5 @@
 <template>
+  <!-- 全局导航栏 -->
   <header class="global-nav">
     <div class="nav-container">
       <div class="nav-logo">

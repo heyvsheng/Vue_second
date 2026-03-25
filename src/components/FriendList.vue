@@ -1,6 +1,6 @@
 <template>
     <div class="friend-list-container">
-        <!-- 顶部导航栏 -->
+        <!-- 顶部导航栏  好友组件-->
         <el-header class="friend-list-header">
             <div class="header-title">好友</div>
             <div class="header-actions">

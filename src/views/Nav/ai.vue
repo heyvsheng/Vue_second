@@ -157,8 +157,8 @@ const sendMessage = async () => {
 
     try {
         // 调用后端接口获取AI回答（这里使用同步接口作为示例）
-        // 如果需要使用流式接口，可以切换到streamAIAnswer函数
-        await getAIAnswer(tempInput)
+        // TODO  如果需要使用流式接口，可以切换到streamAIAnswer函数
+        await streamAIAnswer(tempInput)
     } catch (error) {
         console.error('获取AI回答失败:', error)
         ElMessage.error('获取AI回答失败，请稍后重试')
@@ -186,17 +186,25 @@ const getAIAnswer = async (question) => {
 const streamAIAnswer = async (question) => {
     try {
         const response = await aiStore.getAIStreamAnswer({ question })
+        console.log('流式响应结构:', response)
 
         const aiMessageIndex = messages.value.push({
             type: 'ai',
             content: ''
         }) - 1
 
-        const reader = response.data.getReader()
+        // 检查响应是否支持流式读取
+        if (!response.body) {
+            throw new Error('响应不支持流式读取')
+        }
+
+        // 获取阅读器
+        const reader = response.body.getReader()
         const decoder = new TextDecoder('utf-8')
 
         let done = false
         let accumulatedContent = ''
+        let buffer = ''
 
         while (!done) {
             const { value, done: doneReading } = await reader.read()
@@ -204,8 +212,43 @@ const streamAIAnswer = async (question) => {
 
             if (value) {
                 const text = decoder.decode(value, { stream: true })
-                accumulatedContent += text
-                messages.value[aiMessageIndex].content = accumulatedContent
+                buffer += text
+
+                // 处理SSE格式的数据
+                const lines = buffer.split('\n')
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i]
+                    if (line.startsWith('data:')) {
+                        const dataContent = line.substring(5).trim()
+                        if (dataContent) {
+                            // 检查是否是[DONE]标记
+                            if (dataContent === '[DONE]') {
+                                console.log('收到结束标记，结束流式读取')
+                                done = true
+                                break
+                            }
+                            try {
+                                const parsedData = JSON.parse(dataContent)
+                                if (parsedData.choices && parsedData.choices.length > 0) {
+                                    const delta = parsedData.choices[0].delta
+                                    if (delta && delta.content) {
+                                        accumulatedContent += delta.content
+                                        messages.value[aiMessageIndex].content = accumulatedContent
+                                    }
+                                }
+                            } catch (parseError) {
+                                console.error('解析SSE数据失败:', parseError)
+                            }
+                        }
+                    }
+                }
+
+                // 保留最后不完整的行
+                if (lines.length > 0 && !lines[lines.length - 1].endsWith('\n')) {
+                    buffer = lines[lines.length - 1]
+                } else {
+                    buffer = ''
+                }
             }
         }
     } catch (error) {
@@ -400,13 +443,18 @@ const streamAIAnswer = async (question) => {
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-height: 400px;
+    max-height: 800px;
 }
 
 .playground-content {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 16px;
-    height: 100%;
+    position: relative;
+
+
 }
 
 /* AI对话区域 - 设置固定高度和滚动 */
@@ -420,11 +468,13 @@ const streamAIAnswer = async (question) => {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-height: 600px;
+    min-height: 200px;
+    max-height: 550px;
     /* 设置最大高度，确保它不会无限增长 */
 }
 
 .message {
+
     display: flex;
     gap: 12px;
     margin-bottom: 16px;
@@ -603,10 +653,12 @@ const streamAIAnswer = async (question) => {
 
 .chat-input-area {
     display: flex;
+    position: relative;
     flex-direction: column;
     gap: 12px;
     margin: 16px 0 8px 0;
     width: 100%;
+    flex-shrink: 0;
 }
 
 /* 输入框样式 */

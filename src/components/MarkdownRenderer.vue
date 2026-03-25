@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
-
+//md渲染组件
 const props = defineProps({
   content: {
     type: String,

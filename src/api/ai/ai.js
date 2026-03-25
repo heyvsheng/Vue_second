@@ -2,8 +2,9 @@ import request from '@/utils/request.js'
 
 /**
  * 同步获取AI回答
- * @param {import('../type.js').AiAskRequest} params - 问题参数
- * @returns {Promise<import('../type.js').ApiResponse<import('../type.js').AiAskResponse>>} - 返回AI回答
+ * @param {Object} params - 参数对象
+ * @param {string} params.question - 问题内容
+ * @returns {Promise<any>} - 返回AI回答
  */
 export const getAIAnswerService = async ({ question }) => {
     return request.post('/deepSeek/ask', {
@@ -16,8 +17,9 @@ export const getAIAnswerService = async ({ question }) => {
 
 /**
  * 流式获取AI回答
- * @param {import('../type.js').AiStreamRequest} params - 问题参数
- * @returns {Promise<import('axios').AxiosResponse<ReadableStream>>} - 返回流式响应
+ * @param {Object} params - 参数对象
+ * @param {string} params.question - 问题内容
+ * @returns {Promise<any>} - 返回流式响应
  */
 export const streamAIAnswerService = async ({ question }) => {
     return request.get('/deepSeek/stream', {
